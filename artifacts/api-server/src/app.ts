@@ -57,8 +57,8 @@ app.get(["/privacy-policy", "/privacy-policy/"], (_req, res) => {
   res.type("html").status(200).send(privacyPolicyHtml);
 });
 
-app.use(express.json({ limit: "16kb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "16kb", inflate: false }));
+app.use(express.urlencoded({ extended: true, inflate: false }));
 
 app.use("/api", router);
 
@@ -67,6 +67,11 @@ const bodyErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (bodyError.type === "entity.parse.failed") {
     logApiEvent(req, "warn", "validation_rejected", { statusCode: 400, error: err });
     res.status(400).json({ error: { code: "MALFORMED_JSON", message: "Malformed JSON." } });
+    return;
+  }
+  if (bodyError.status === 415) {
+    logApiEvent(req, "warn", "validation_rejected", { statusCode: 415, error: err });
+    res.status(415).json({ error: { code: "UNSUPPORTED_ENCODING", message: "Unsupported request encoding." } });
     return;
   }
   if (bodyError.status === 413) {
